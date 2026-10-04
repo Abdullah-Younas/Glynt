@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <unordered_map>
 #include <string>
+#include <array>
 
 using namespace std;
 
@@ -63,18 +64,40 @@ void ReadingTrainingText()
 
 int main()
 {
+
+	const int ContextLength = 4;
+	
     ReadingTrainingText();
     AssigningCharTokens();
 	TokenizeBook();
 
+	array<int, ContextLength> input;
+	array<int, ContextLength> target;
+
 	cout << "Vocabulary size: " << CharacterTokens.size() << endl;
     cout << "Book token count: " << BookTokens.size() << endl;
 
-    for (int token : BookTokens)
+    for (int i = 0; i < BookTokens.size() - ContextLength; i++)
     {
-        cout << token << " ";
-    }
+		for (int j = 0; j < ContextLength; j++){
+			input[j] = BookTokens[i + j];
+			target[j] = BookTokens[i + j + 1];
+		}
 
+        for (int j = 0; j < ContextLength; j++)
+	    {
+	        cout << input[j] << " ";
+	    }
+
+	    cout << " -> ";
+
+	    for (int j = 0; j < ContextLength; j++)
+	    {
+	        cout << target[j] << " ";
+	    }
+
+	    cout << endl;
+    }
 
     return 0;
 }
