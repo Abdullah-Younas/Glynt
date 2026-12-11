@@ -39,10 +39,10 @@ std::pair<std::vector<std::vector<int>>, std::vector<std::vector<int>>> get_batc
     for (int b = 0; b < BatchSize; b++) {
         int i = dist(gen); // Pick one random starting index
 
-        // Slice data[i : i + ContextLength] and add to 2D vector x
+        // cut data and add to 2D vector x
         x.emplace_back(data.begin() + i, data.begin() + i + ContextLength);
 
-        // Slice data[i + 1 : i + ContextLength + 1] and add to 2D vector y
+        // cut data and add to 2D vector y
         y.emplace_back(data.begin() + i + 1, data.begin() + i + ContextLength + 1);
     }
 
