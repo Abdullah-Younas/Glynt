@@ -45,6 +45,16 @@ void AssigningCharTokens()
     }
 }
 
+string Decoding(const vector<int>& tokens){
+    string decoded;
+
+    for (int token : tokens){
+        decoded += TokensToCharacter[token];
+    }
+
+    return decoded;
+}
+
 void ReadingTrainingText()
 {
     ifstream my_file("training.txt");
@@ -65,11 +75,12 @@ void ReadingTrainingText()
 int main()
 {
 
-	const int ContextLength = 4;
+	const int ContextLength = 8;
 	
     ReadingTrainingText();
     AssigningCharTokens();
 	TokenizeBook();
+    Decoding(BookTokens);
 
 	array<int, ContextLength> input;
 	array<int, ContextLength> target;
@@ -77,26 +88,22 @@ int main()
 	cout << "Vocabulary size: " << CharacterTokens.size() << endl;
     cout << "Book token count: " << BookTokens.size() << endl;
 
-    for (int i = 0; i < BookTokens.size() - ContextLength; i++)
-    {
-		for (int j = 0; j < ContextLength; j++){
-			input[j] = BookTokens[i + j];
-			target[j] = BookTokens[i + j + 1];
-		}
+    int n = static_cast<int>(BookTokens.size() * 0.9);
+    vector<int> trainingData(BookTokens.begin(), BookTokens.begin()+n);
+    vector<int> valData(BookTokens.begin()+n, BookTokens.end());
 
-        for (int j = 0; j < ContextLength; j++)
-	    {
-	        cout << input[j] << " ";
-	    }
+    vector<int> x(trainingData.begin(), trainingData.begin() + ContextLength);
+    vector<int> y(trainingData.begin() + 1, trainingData.begin() + ContextLength + 1);
 
-	    cout << " -> ";
+    for(int i; i < ContextLength; i++){
+        vector<int> context(x.begin(), x.begin()+i+1);
+        int target = y[i];
 
-	    for (int j = 0; j < ContextLength; j++)
-	    {
-	        cout << target[j] << " ";
-	    }
-
-	    cout << endl;
+        cout << "When Input is [ ";
+        for(int token : context){
+            cout << token << " ";
+        }
+        cout << "] The Target is " << target << endl;
     }
 
     return 0;
