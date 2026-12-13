@@ -13,6 +13,13 @@
 
 using namespace std;
 
+struct EmbRow{
+    int token;
+    float dim[3];
+};
+
+vector<EmbRow> embeddingMatrix;
+
 unordered_map<char, int> CharacterTokens;
 vector<char> TokensToCharacter;
 string book;
@@ -22,19 +29,18 @@ vector<int> BookTokens;
 const int ContextLength = 8;
 const int BatchSize = 4;
 
-std::mt19937 gen(1337);
+random_device rd;
+mt19937 gen(rd());
+normal_distribution<float> dist(0.0f, 2.0f);
 
-std::pair<std::vector<std::vector<int>>, std::vector<std::vector<int>>> get_batch(
-    const std::string& split,
-    const std::vector<int>& trainingData,
-    const std::vector<int>& valData) 
-{
-    const std::vector<int>& data = (split == "train") ? trainingData : valData;
 
-    std::uniform_int_distribution<int> dist(0, data.size() - ContextLength - 1);
+pair<vector<vector<int>>, vector<vector<int>>> get_batch( const string& split, const vector<int>& trainingData, const vector<int>& valData){
+    const vector<int>& data = (split == "train") ? trainingData : valData;
 
-    std::vector<std::vector<int>> x;
-    std::vector<std::vector<int>> y;
+    uniform_int_distribution<int> dist(0, data.size() - ContextLength - 1);
+
+    vector<vector<int>> x;
+    vector<vector<int>> y;
 
     for (int b = 0; b < BatchSize; b++) {
         int i = dist(gen); // Pick one random starting index
@@ -103,6 +109,18 @@ void ReadingTrainingText()
     my_file.close();
 }
 
+void EmbeddingMatrix(){
+    for (const auto& token : CharacterTokens){
+        char character = token.first;
+        int tokenID = token.second;
+        float dim1 = dist(gen);
+        float dim2 = dist(gen);
+        float dim3 = dist(gen);
+
+        embeddingMatrix.push_back({tokenID, {dim1, dim2, dim3}});
+    }
+}
+
 int main()
 {
 
@@ -110,6 +128,7 @@ int main()
     AssigningCharTokens();
 	TokenizeBook();
     Decoding(BookTokens);
+    EmbeddingMatrix();
 
 	cout << "Vocabulary size: " << CharacterTokens.size() << endl;
     cout << "Book token count: " << BookTokens.size() << endl;
@@ -126,15 +145,15 @@ int main()
     for (int b = 0; b < BatchSize; b++) {          // batch dimension
         for (int t = 0; t < ContextLength; t++) {  // time dimension
             
-            std::vector<int> context(xb[b].begin(), xb[b].begin() + t + 1);
+            vector<int> context(xb[b].begin(), xb[b].begin() + t + 1);
             
             int target = yb[b][t];
 
-            std::cout << "when input is [";
+            cout << "when input is [";
             for (size_t k = 0; k < context.size(); k++) {
-                std::cout << context[k] << (k + 1 < context.size() ? ", " : "");
+                cout << context[k] << (k + 1 < context.size() ? ", " : "");
             }
-            std::cout << "] the target: " << target << "\n";
+            cout << "] the target: " << target << "\n";
         }
     }
 

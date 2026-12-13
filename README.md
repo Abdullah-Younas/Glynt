@@ -240,9 +240,9 @@ Goal:
 
 Concepts:
 
-* Tokens
-* Vocabulary
-* Token embeddings
+* Tokens ✓
+* Vocabulary ✓
+* Token embeddings ✓
 * Sequences
 * Positional encoding
 * Query, Key, Value
