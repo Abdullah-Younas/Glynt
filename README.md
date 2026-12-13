@@ -23,7 +23,7 @@ Learn how neural networks, computer vision, and language models work from first 
 
 ## Roadmap
 
-### Milestone 1: Single Perceptron ✅
+### Milestone 1: Single Perceptron
 
 Build a perceptron that makes a simple decision.
 
@@ -41,7 +41,7 @@ Status:
 
 ---
 
-### Milestone 2: Tiny Classifier ✅
+### Milestone 2: Tiny Classifier
 
 Build a simple classifier using numerical inputs.
 
@@ -63,7 +63,7 @@ Status:
 
 ---
 
-### Milestone 3: Multiple Neurons ✅
+### Milestone 3: Multiple Neurons
 
 Build a small feed-forward neural network.
 
@@ -103,7 +103,7 @@ Status:
 
 ---
 
-### Milestone 4 - Loss Functions ✅
+### Milestone 4 - Loss Functions
 
 because now you have a network that can actually make mistakes.
 
@@ -119,7 +119,7 @@ Status:
 
 ---
 
-## Milestone 5 - Backpropagation ✅
+## Milestone 5 - Backpropagation
 
 Implemented backpropagation from scratch in C++.
 
@@ -146,7 +146,7 @@ The network successfully reduced prediction error over multiple epochs, demonstr
 Status:
 - [x] Complete
 
-## Milestone 6 - Train Neural Network On Real Dataset ✅
+## Milestone 6 - Train Neural Network On Real Dataset
 
 Finally Complete my Human Classifies
 
@@ -163,7 +163,7 @@ The network trained this way performs with extreme probability and produces almo
 Status:
 - [x] Complete
 
-## Milestone 7 Completed - MNIST Neural Network C++ ✅
+## Milestone 7 Completed - MNIST Neural Network C++
 
 Built and trained a neural network from scratch in C++ on MNIST.
 
@@ -178,7 +178,7 @@ God damn
 Status:
 - [x] Complete
 
-## Milestone 8: Convolutional Neural Networks (CNNs) ✅
+## Milestone 8: Convolutional Neural Networks (CNNs)
 
 Research:
 - Convolution
@@ -195,7 +195,7 @@ Concepts:
 Status:
 - [x] Complete
 
-### Milestone 9: Cats vs Dogs Classifier ✅
+### Milestone 9: Cats vs Dogs Classifier
 
 Goal:
 -   Image
@@ -214,7 +214,7 @@ learned:
 Status:
 - [x] Complete
 
-### Milestone 10: TRANSFORMERS  ✅
+### Milestone 10: TRANSFORMERS
 
 Goal:
 
