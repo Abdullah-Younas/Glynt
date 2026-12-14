@@ -243,8 +243,8 @@ Concepts:
 * Tokens ✓
 * Vocabulary ✓
 * Token embeddings ✓
-* Sequences
-* Positional encoding
+* Sequences ✓
+* Positional encoding ✓
 * Query, Key, Value
 * Self-attention
 * Multi-head attention

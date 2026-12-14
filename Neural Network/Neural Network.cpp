@@ -15,10 +15,20 @@ using namespace std;
 
 struct EmbRow{
     int token;
-    float dim[3];
+    float dim[4];
+};
+struct PosEmbRow{
+    int pos;
+    float dim[4];
+};
+struct Xrow{
+    int pos;
+    float dim[4];
 };
 
 vector<EmbRow> embeddingMatrix;
+vector<PosEmbRow> positionMatrix;
+vector<Xrow> XMatrix;
 
 unordered_map<char, int> CharacterTokens;
 vector<char> TokensToCharacter;
@@ -28,9 +38,9 @@ vector<int> BookTokens;
 
 const int ContextLength = 8;
 const int BatchSize = 4;
+const int DimensionSize = 4;
 
-random_device rd;
-mt19937 gen(rd());
+mt19937 gen(42);
 normal_distribution<float> dist(0.0f, 2.0f);
 
 
@@ -110,29 +120,22 @@ void ReadingTrainingText()
 }
 
 void EmbeddingMatrix(){
+
+    embeddingMatrix.resize(CharacterTokens.size()); //if using resize dont use push back that'll append instead of replacing
+
     for (const auto& token : CharacterTokens){
-        char character = token.first;
         int tokenID = token.second;
+
         float dim1 = dist(gen);
         float dim2 = dist(gen);
         float dim3 = dist(gen);
+        float dim4 = dist(gen);
 
-        embeddingMatrix.push_back({tokenID, {dim1, dim2, dim3}});
+        embeddingMatrix[tokenID] = {tokenID, {dim1, dim2, dim3, dim4}};
     }
 }
 
-int main()
-{
-
-    ReadingTrainingText();
-    AssigningCharTokens();
-	TokenizeBook();
-    Decoding(BookTokens);
-    EmbeddingMatrix();
-
-	cout << "Vocabulary size: " << CharacterTokens.size() << endl;
-    cout << "Book token count: " << BookTokens.size() << endl;
-
+void Batching_Sequence(){
     int n = static_cast<int>(BookTokens.size() * 0.9);
     vector<int> trainingData(BookTokens.begin(), BookTokens.begin()+n);
     vector<int> valData(BookTokens.begin()+n, BookTokens.end());
@@ -156,6 +159,74 @@ int main()
             cout << "] the target: " << target << "\n";
         }
     }
+}
+
+void PositionalEncoding(int pos){
+    float dim1 = sin(pos);
+    float dim2 = cos(pos);
+    float dim3 = sin(pos/100.0f);
+    float dim4 = cos(pos/100.0f);
+
+    positionMatrix.push_back({pos, {dim1, dim2, dim3, dim4}});
+}
+
+int main()
+{
+
+    ReadingTrainingText();
+    AssigningCharTokens();
+	TokenizeBook();
+    Decoding(BookTokens);
+    EmbeddingMatrix();
+
+    cout << "\n===== EMBEDDING MATRIX =====\n";
+
+    for (const auto& row : embeddingMatrix) {
+        cout << "Token ID: " << row.token
+            << " | Embedding: [";
+
+        for (int i = 0; i < DimensionSize; i++) {
+            cout << row.dim[i] << (i < DimensionSize - 1 ? ", " : "");
+        }
+
+        cout << "]\n";
+    }
+
+    Batching_Sequence();
+
+	//cout << "Vocabulary size: " << CharacterTokens.size() << endl;
+    //cout << "Book token count: " << BookTokens.size() << endl;
+
+    // cout << embeddingMatrix[0].token << endl;
+    // cout << embeddingMatrix[0].dim[3] << endl;
+
+    cout << BookTokens[255] << endl;
+
+    XMatrix.resize(BookTokens.size());
+    for (int pos = 0; pos < BookTokens.size(); pos++){
+        int TokenID = BookTokens[pos];
+        PositionalEncoding(pos);
+        XMatrix[pos].pos = pos;
+
+        for (int dim = 0; dim < DimensionSize; dim++){
+            XMatrix[pos].dim[dim] = embeddingMatrix[TokenID].dim[dim] + positionMatrix[pos].dim[dim];
+        }
+    }
+
+
+    cout << "\n===== X MATRIX =====\n";
+
+    for (int i = 0; i < min(20, (int)XMatrix.size()); i++){
+        cout << "Position: " << XMatrix[i].pos << " | X: [";
+
+        for (int dim = 0; dim < DimensionSize; dim++){
+            cout << XMatrix[i].dim[dim]
+                << (dim < DimensionSize - 1 ? ", " : "");
+        }
+
+        cout << "]\n";
+    }
+
 
     return 0;
 }
