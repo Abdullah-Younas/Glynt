@@ -10,8 +10,13 @@
 #include <string>
 //#include <array>
 #include <utility>
+#include <iomanip>
 
 using namespace std;
+
+const int ContextLength = 8;
+const int BatchSize = 4;
+const int DimensionSize = 4;
 
 struct EmbRow{
     int token;
@@ -25,27 +30,37 @@ struct Xrow{
     int pos;
     float dim[4];
 };
+struct XQKVMatrices{
+    vector<float> values;
+};
+struct SoftmaxMatrix{
+    vector<float> values;
+};
 
 vector<EmbRow> embeddingMatrix;
 vector<PosEmbRow> positionMatrix;
-vector<Xrow> XMatrix;
+vector<vector<XQKVMatrices>> XMatrix;
 vector<vector<float>> WeightMatrixQ;
 vector<vector<float>> WeightMatrixK;
 vector<vector<float>> WeightMatrixV;
 
-vector<vector<float>> QMatrix;
-vector<vector<float>> KMatrix;
-vector<vector<float>> VMatrix;
+vector<vector<XQKVMatrices>> QMatrix;
+vector<vector<XQKVMatrices>> KMatrix;
+vector<vector<XQKVMatrices>> VMatrix;
+
+vector<vector<SoftmaxMatrix>> SMatrix;
+
+vector<vector<XQKVMatrices>> HeadOut(
+    BatchSize, vector<XQKVMatrices>(ContextLength, {{0.0f, 0.0f, 0.0f}})
+);
+
+float scale = sqrtf(3.0f); // dk = 3
 
 unordered_map<char, int> CharacterTokens;
 vector<char> TokensToCharacter;
 string book;
 
 vector<int> BookTokens;
-
-const int ContextLength = 8;
-const int BatchSize = 4;
-const int DimensionSize = 4;
 
 mt19937 gen(42);
 normal_distribution<float> dist(0.0f, 0.02f);
@@ -162,24 +177,28 @@ void InitializingQKVWeightMatrices(){
         WeightMatrixV.push_back({x1,x2,x3});
     }
 }
-void InitializingQKVMatrices(){
-    for (int r = 0; r < 8; r++) {
-        float x1 = 0.0f;
-        float x2 = 0.0f;
-        float x3 = 0.0f;
-        QMatrix.push_back({x1,x2,x3});
+void InitializingQKVMatrices(int bsize, int Clen){
+    for(int b = 0; b < bsize; b++){
+        vector<XQKVMatrices> Xrow, Qrow, Krow, Vrow;
+        for(int c = 0; c < Clen; c++){
+            Xrow.push_back({{0.0f,0.0f,0.0f,0.0f}});
+            Qrow.push_back({{0.0f,0.0f,0.0f}});
+            Krow.push_back({{0.0f,0.0f,0.0f}});
+            Vrow.push_back({{0.0f,0.0f,0.0f}});
+        }
+        XMatrix.push_back(Xrow);
+        QMatrix.push_back(Qrow);
+        KMatrix.push_back(Krow);
+        VMatrix.push_back(Vrow);
     }
-    for (int r = 0; r < 8; r++) {
-        float x1 = 0.0f;
-        float x2 = 0.0f;
-        float x3 = 0.0f;
-        KMatrix.push_back({x1,x2,x3});
-    }
-    for (int r = 0; r < 8; r++) {
-        float x1 = 0.0f;
-        float x2 = 0.0f;
-        float x3 = 0.0f;
-        VMatrix.push_back({x1,x2,x3});
+}
+void IntializingSoftmaxMatrix(int bsize, int Clen){
+    for(int b = 0; b < bsize; b++){
+        vector<SoftmaxMatrix> Srow;
+        for(int c = 0; c < Clen; c++){
+            Srow.push_back({{0.0f,0.0f,0.0f,0.0f,0.0f,0.0f,0.0f,0.0f}});
+        }
+        SMatrix.push_back(Srow);
     }
 }
 
@@ -220,8 +239,8 @@ void PositionalEncoding(int pos){
     positionMatrix.push_back({pos, {dim1, dim2, dim3, dim4}});
 }
 
-void XMatrixValues(int pos, int dim, int TokenID){
-    XMatrix[pos].dim[dim] = embeddingMatrix[TokenID].dim[dim] + positionMatrix[pos].dim[dim];
+void XMatrixValues(int b, int pos, int dim, int TokenID){
+    XMatrix[b][pos].values[dim] = embeddingMatrix[TokenID].dim[dim] + positionMatrix[pos].dim[dim];
 }
 
 int main()
@@ -233,7 +252,8 @@ int main()
     Decoding(BookTokens);
     EmbeddingMatrix();
     InitializingQKVWeightMatrices();
-    InitializingQKVMatrices();
+    InitializingQKVMatrices(BatchSize, ContextLength);
+    IntializingSoftmaxMatrix(BatchSize, ContextLength);
     
 	cout << "Vocabulary size: " << CharacterTokens.size() << endl;
     cout << "Book token count: " << BookTokens.size() << endl;
@@ -249,23 +269,87 @@ int main()
         for (int t = 0; t < ContextLength; t++) {  // time dimension
             int TokenID = xb[b][t];
             for (int i = 0; i < DimensionSize; i++){
-                XMatrixValues(t, i, TokenID);
+                XMatrixValues(b, t, i, TokenID);
             }
             for(int j = 0; j < 3; j++){
-                QMatrix[t][j] = 0.0f;
-                KMatrix[t][j] = 0.0f;
-                VMatrix[t][j] = 0.0f;
+                QMatrix[b][t].values[j] = 0.0f;
+                KMatrix[b][t].values[j] = 0.0f;
+                VMatrix[b][t].values[j] = 0.0f;
                 for (int d = 0; d < 4; d++){
-                    QMatrix[t][j] += XMatrix[t].dim[d] * WeightMatrixQ[d][j];
-                    KMatrix[t][j] += XMatrix[t].dim[d] * WeightMatrixK[d][j];
-                    VMatrix[t][j] += XMatrix[t].dim[d] * WeightMatrixV[d][j];
+                    QMatrix[b][t].values[j] += XMatrix[b][t].values[d] * WeightMatrixQ[d][j];
+                    KMatrix[b][t].values[j] += XMatrix[b][t].values[d] * WeightMatrixK[d][j];
+                    VMatrix[b][t].values[j] += XMatrix[b][t].values[d] * WeightMatrixV[d][j];
                 }
             }
         }
     }
 
+    for (int b = 0; b < BatchSize; b++) {
+        for (int t = 0; t < ContextLength; t++) {
+        
+            float max_score = -1e9f; //LImiting the scores
+            for (int k = 0; k <= t; k++) {
+                float dot = 0.0f; //Making these 0 at start
+                for (int j = 0; j < 3; j++) { // HeadDim = 3
+                    dot += QMatrix[b][t].values[j] * KMatrix[b][k].values[j];
+                }
+                float scaled_score = dot / scale;
+                SMatrix[b][t].values[k] = scaled_score;
+                if (scaled_score > max_score) max_score = scaled_score;
+            }
 
+            float sum_exp = 0.0f; //Sum at bgning is 0
+            for (int k = 0; k <= t; k++) {
+                SMatrix[b][t].values[k] = expf(SMatrix[b][t].values[k] - max_score);
+                sum_exp += SMatrix[b][t].values[k];
+            }
+            for (int k = 0; k < ContextLength; k++) {
+                if (k <= t) {
+                    SMatrix[b][t].values[k] /= sum_exp;
+                } else {
+                    SMatrix[b][t].values[k] = 0.0f; // Future is unseen :p
+                }
+            }
 
+            for (int j = 0; j < 3; j++) {
+                HeadOut[b][t].values[j] = 0.0f;
+                for (int k = 0; k <= t; k++) {
+                    HeadOut[b][t].values[j] += SMatrix[b][t].values[k] * VMatrix[b][k].values[j];
+                }
+            }
+        }
+    }
+
+    // Print verification for Batch 0
+    int b = 0;
+    cout << fixed << setprecision(4);
+
+    cout << "\n=== BATCH 0: Q, K, V VECTORS (8x3) ===" << endl;
+    for (int t = 0; t < ContextLength; t++) {
+        cout << "Token " << t << " (ID " << xb[b][t] << ") | "
+            << "Q: [" << QMatrix[b][t].values[0] << ", " << QMatrix[b][t].values[1] << ", " << QMatrix[b][t].values[2] << "] | "
+            << "K: [" << KMatrix[b][t].values[0] << ", " << KMatrix[b][t].values[1] << ", " << KMatrix[b][t].values[2] << "] | "
+            << "V: [" << VMatrix[b][t].values[0] << ", " << VMatrix[b][t].values[1] << ", " << VMatrix[b][t].values[2] << "]\n";
+    }
+
+    cout << "\n=== BATCH 0: SOFTMAX ATTENTION MATRIX (8x8 CAUSAL) ===" << endl;
+    for (int t = 0; t < ContextLength; t++) {
+        float row_sum = 0.0f;
+        cout << "Token " << t << ": [ ";
+        for (int k = 0; k < ContextLength; k++) {
+            cout << SMatrix[b][t].values[k] << " ";
+            row_sum += SMatrix[b][t].values[k];
+        }
+        cout << "] -> Sum: " << row_sum << "\n";
+    }
+
+    cout << "\n=== BATCH 0: FINAL ATTENTION OUTPUT HeadOut (8x3) ===" << endl;
+    for (int t = 0; t < ContextLength; t++) {
+        cout << "Token " << t << ": [" 
+            << HeadOut[b][t].values[0] << ", " 
+            << HeadOut[b][t].values[1] << ", " 
+            << HeadOut[b][t].values[2] << "]\n";
+    }
 
     return 0;
 }
