@@ -1,14 +1,14 @@
 #include <iostream>
 #include <random>
-#include <filesystem>
+//#include <filesystem>
 #include <fstream>
 #include <cmath>
 #include <vector>
-#include <cstdint>
-#include <algorithm>
+//#include <cstdint>
+//#include <algorithm>
 #include <unordered_map>
 #include <string>
-#include <array>
+//#include <array>
 #include <utility>
 
 using namespace std;
@@ -29,6 +29,13 @@ struct Xrow{
 vector<EmbRow> embeddingMatrix;
 vector<PosEmbRow> positionMatrix;
 vector<Xrow> XMatrix;
+vector<vector<float>> WeightMatrixQ;
+vector<vector<float>> WeightMatrixK;
+vector<vector<float>> WeightMatrixV;
+
+vector<vector<float>> QMatrix;
+vector<vector<float>> KMatrix;
+vector<vector<float>> VMatrix;
 
 unordered_map<char, int> CharacterTokens;
 vector<char> TokensToCharacter;
@@ -41,7 +48,7 @@ const int BatchSize = 4;
 const int DimensionSize = 4;
 
 mt19937 gen(42);
-normal_distribution<float> dist(0.0f, 2.0f);
+normal_distribution<float> dist(0.0f, 0.02f);
 
 
 pair<vector<vector<int>>, vector<vector<int>>> get_batch( const string& split, const vector<int>& trainingData, const vector<int>& valData){
@@ -135,7 +142,48 @@ void EmbeddingMatrix(){
     }
 }
 
-void Batching_Sequence(){
+void InitializingQKVWeightMatrices(){
+    for (int r = 0; r < 4; r++) {
+        float x1 = dist(gen);
+        float x2 = dist(gen);
+        float x3 = dist(gen);
+        WeightMatrixQ.push_back({x1,x2,x3});
+    }
+    for (int r = 0; r < 4; r++) {
+        float x1 = dist(gen);
+        float x2 = dist(gen);
+        float x3 = dist(gen);
+        WeightMatrixK.push_back({x1,x2,x3});
+    }
+    for (int r = 0; r < 4; r++) {
+        float x1 = dist(gen);
+        float x2 = dist(gen);
+        float x3 = dist(gen);
+        WeightMatrixV.push_back({x1,x2,x3});
+    }
+}
+void InitializingQKVMatrices(){
+    for (int r = 0; r < 8; r++) {
+        float x1 = 0.0f;
+        float x2 = 0.0f;
+        float x3 = 0.0f;
+        QMatrix.push_back({x1,x2,x3});
+    }
+    for (int r = 0; r < 8; r++) {
+        float x1 = 0.0f;
+        float x2 = 0.0f;
+        float x3 = 0.0f;
+        KMatrix.push_back({x1,x2,x3});
+    }
+    for (int r = 0; r < 8; r++) {
+        float x1 = 0.0f;
+        float x2 = 0.0f;
+        float x3 = 0.0f;
+        VMatrix.push_back({x1,x2,x3});
+    }
+}
+
+vector<vector<int>> Batching_Sequence(){
     int n = static_cast<int>(BookTokens.size() * 0.9);
     vector<int> trainingData(BookTokens.begin(), BookTokens.begin()+n);
     vector<int> valData(BookTokens.begin()+n, BookTokens.end());
@@ -159,6 +207,8 @@ void Batching_Sequence(){
             cout << "] the target: " << target << "\n";
         }
     }
+
+    return xb;
 }
 
 void PositionalEncoding(int pos){
@@ -170,6 +220,10 @@ void PositionalEncoding(int pos){
     positionMatrix.push_back({pos, {dim1, dim2, dim3, dim4}});
 }
 
+void XMatrixValues(int pos, int dim, int TokenID){
+    XMatrix[pos].dim[dim] = embeddingMatrix[TokenID].dim[dim] + positionMatrix[pos].dim[dim];
+}
+
 int main()
 {
 
@@ -178,54 +232,39 @@ int main()
 	TokenizeBook();
     Decoding(BookTokens);
     EmbeddingMatrix();
+    InitializingQKVWeightMatrices();
+    InitializingQKVMatrices();
+    
+	cout << "Vocabulary size: " << CharacterTokens.size() << endl;
+    cout << "Book token count: " << BookTokens.size() << endl;
+    vector<vector<int>> xb = Batching_Sequence();
 
-    cout << "\n===== EMBEDDING MATRIX =====\n";
-
-    for (const auto& row : embeddingMatrix) {
-        cout << "Token ID: " << row.token
-            << " | Embedding: [";
-
-        for (int i = 0; i < DimensionSize; i++) {
-            cout << row.dim[i] << (i < DimensionSize - 1 ? ", " : "");
-        }
-
-        cout << "]\n";
+    for (int i = 0; i < ContextLength; i++) {
+        PositionalEncoding(i);
     }
 
-    Batching_Sequence();
+    XMatrix.resize(ContextLength);
 
-	//cout << "Vocabulary size: " << CharacterTokens.size() << endl;
-    //cout << "Book token count: " << BookTokens.size() << endl;
-
-    // cout << embeddingMatrix[0].token << endl;
-    // cout << embeddingMatrix[0].dim[3] << endl;
-
-    cout << BookTokens[255] << endl;
-
-    XMatrix.resize(BookTokens.size());
-    for (int pos = 0; pos < BookTokens.size(); pos++){
-        int TokenID = BookTokens[pos];
-        PositionalEncoding(pos);
-        XMatrix[pos].pos = pos;
-
-        for (int dim = 0; dim < DimensionSize; dim++){
-            XMatrix[pos].dim[dim] = embeddingMatrix[TokenID].dim[dim] + positionMatrix[pos].dim[dim];
+    for (int b = 0; b < BatchSize; b++) {          // batch dimension
+        for (int t = 0; t < ContextLength; t++) {  // time dimension
+            int TokenID = xb[b][t];
+            for (int i = 0; i < DimensionSize; i++){
+                XMatrixValues(t, i, TokenID);
+            }
+            for(int j = 0; j < 3; j++){
+                QMatrix[t][j] = 0.0f;
+                KMatrix[t][j] = 0.0f;
+                VMatrix[t][j] = 0.0f;
+                for (int d = 0; d < 4; d++){
+                    QMatrix[t][j] += XMatrix[t].dim[d] * WeightMatrixQ[d][j];
+                    KMatrix[t][j] += XMatrix[t].dim[d] * WeightMatrixK[d][j];
+                    VMatrix[t][j] += XMatrix[t].dim[d] * WeightMatrixV[d][j];
+                }
+            }
         }
     }
 
 
-    cout << "\n===== X MATRIX =====\n";
-
-    for (int i = 0; i < min(20, (int)XMatrix.size()); i++){
-        cout << "Position: " << XMatrix[i].pos << " | X: [";
-
-        for (int dim = 0; dim < DimensionSize; dim++){
-            cout << XMatrix[i].dim[dim]
-                << (dim < DimensionSize - 1 ? ", " : "");
-        }
-
-        cout << "]\n";
-    }
 
 
     return 0;
