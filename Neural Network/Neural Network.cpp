@@ -320,37 +320,6 @@ int main()
         }
     }
 
-    // Print verification for Batch 0
-    int b = 0;
-    cout << fixed << setprecision(4);
-
-    cout << "\n=== BATCH 0: Q, K, V VECTORS (8x3) ===" << endl;
-    for (int t = 0; t < ContextLength; t++) {
-        cout << "Token " << t << " (ID " << xb[b][t] << ") | "
-            << "Q: [" << QMatrix[b][t].values[0] << ", " << QMatrix[b][t].values[1] << ", " << QMatrix[b][t].values[2] << "] | "
-            << "K: [" << KMatrix[b][t].values[0] << ", " << KMatrix[b][t].values[1] << ", " << KMatrix[b][t].values[2] << "] | "
-            << "V: [" << VMatrix[b][t].values[0] << ", " << VMatrix[b][t].values[1] << ", " << VMatrix[b][t].values[2] << "]\n";
-    }
-
-    cout << "\n=== BATCH 0: SOFTMAX ATTENTION MATRIX (8x8 CAUSAL) ===" << endl;
-    for (int t = 0; t < ContextLength; t++) {
-        float row_sum = 0.0f;
-        cout << "Token " << t << ": [ ";
-        for (int k = 0; k < ContextLength; k++) {
-            cout << SMatrix[b][t].values[k] << " ";
-            row_sum += SMatrix[b][t].values[k];
-        }
-        cout << "] -> Sum: " << row_sum << "\n";
-    }
-
-    cout << "\n=== BATCH 0: FINAL ATTENTION OUTPUT HeadOut (8x3) ===" << endl;
-    for (int t = 0; t < ContextLength; t++) {
-        cout << "Token " << t << ": [" 
-            << HeadOut[b][t].values[0] << ", " 
-            << HeadOut[b][t].values[1] << ", " 
-            << HeadOut[b][t].values[2] << "]\n";
-    }
-
     return 0;
 }
 
