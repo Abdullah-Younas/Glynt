@@ -245,9 +245,9 @@ Concepts:
 * Token embeddings ✓
 * Sequences ✓
 * Positional encoding ✓
-* Query, Key, Value
-* Self-attention
-* Multi-head attention
+* Query, Key, Value ✓
+* Self-attention ✓
+* Multi-head attention ✓
 * Causal masking
 * Transformer blocks
 * Residual connections
