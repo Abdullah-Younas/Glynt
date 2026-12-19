@@ -391,10 +391,5 @@ int main()
         }
     }
 
-
-    //Multihead Attention
-    //Mh(Q,K,V) = Concat(head0...headn)W^o
-    //where head0 = Attention(QWq,KWk,VWv)
-
     return 0;
 }
