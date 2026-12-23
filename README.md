@@ -17,7 +17,7 @@ Learn how neural networks, computer vision, and language models work from first 
 - [x] Milestone 7: MNIST Digit Recognition
 - [x] Milestone 8: CNNs
 - [x] Milestone 9: Cats vs Dogs
-- [ ] Milestone 10: Transformers
+- [s] Milestone 10: Transformers
 
 ---
 
